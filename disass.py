@@ -21,6 +21,7 @@ class Colors:
     GREEN = '\033[92m'
     YELLOW = '\033[93m'
     RED = '\033[91m'
+    WHITE = '\033[97m'
     END = '\033[0m'
     BOLD = '\033[1m'
 
@@ -217,12 +218,13 @@ def scan_networks(interface, scan_time=10):
                         pwr = parts[8]
                         essid = parts[13] if parts[13] else '<Hidden>'
                         
-                        if channel and channel.strip().isdigit():
+                        # Validate channel is numeric
+                        if channel and channel.strip() and channel.strip().replace('-','').isdigit():
                             networks.append({
                                 'bssid': bssid,
-                                'channel': channel.strip(),
-                                'pwr': pwr,
-                                'essid': essid
+                                'channel': channel.strip().replace('-', ''),
+                                'pwr': pwr if pwr else '-1',
+                                'essid': essid if essid else '<Hidden>'
                             })
         except Exception as e:
             print(f"{Colors.RED}[!] Error parsing scan results: {e}{Colors.END}")
@@ -247,7 +249,13 @@ def display_networks(networks):
     
     for i, network in enumerate(networks, 1):
         essid = network['essid'][:28] + '..' if len(network['essid']) > 28 else network['essid']
-        pwr_color = Colors.GREEN if int(network['pwr']) > -60 else Colors.YELLOW if int(network['pwr']) > -75 else Colors.RED
+        
+        # Safe power level parsing
+        try:
+            pwr_val = int(network['pwr'])
+            pwr_color = Colors.GREEN if pwr_val > -60 else Colors.YELLOW if pwr_val > -75 else Colors.RED
+        except (ValueError, TypeError):
+            pwr_color = Colors.WHITE
         
         print(f"{Colors.CYAN}{i:<4}{Colors.END} "
               f"{Colors.BLUE}{network['bssid']:<20}{Colors.END} "
